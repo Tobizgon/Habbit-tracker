@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Habbit-tracker">
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Habbit-tracker</title>
+<style>
+:root{color-scheme:dark;--s:#141312;--t:#F5F1EA;--m:#968F85;--a:#FFB347}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:#000;color:var(--t);font:17px/1.4 -apple-system,system-ui,sans-serif;padding:env(safe-area-inset-top) 20px calc(40px + env(safe-area-inset-bottom));max-width:1000px;margin:auto}
+button,input{font:inherit;color:inherit;background:none;border:0;min-height:48px}
+button{cursor:pointer;touch-action:manipulation}
+button:disabled{opacity:.25}
+header{display:flex;gap:24px;align-items:center;padding:12px 0 20px}
+.tab{font-size:28px;font-weight:700;color:var(--m)}.tab.on{color:var(--t)}
+#gear{margin-left:auto;color:var(--m);font-size:24px;min-width:48px}
+.cols{display:grid;gap:36px}@media(min-width:720px){.cols{grid-template-columns:1fr 1fr}}
+h1{font-size:56px;line-height:1.1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+h2{font-size:19px;flex:1;text-align:center;text-transform:capitalize}
+.m{color:var(--m);font-size:15px}
+.row{display:flex;align-items:center;gap:8px}
+.habit{flex:1;text-align:left;padding:14px 0;font-size:20px;display:flex;gap:16px;align-items:center}
+.habit i{flex:none;width:28px;height:28px;border-radius:50%;background:var(--s)}
+.habit.on i{background:var(--a)}.habit.on b{color:var(--m);font-weight:400;text-decoration:line-through}
+.habit b{font-weight:500;display:block}
+.primary{background:var(--a);color:#000;font-weight:600;border-radius:12px;padding:0 20px;width:100%;margin-top:16px}
+.soft{background:var(--s);border-radius:12px;padding:0 16px}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;gap:4px}
+.day{border-radius:12px;min-height:52px;font-size:15px}.day.sel{background:var(--s)}
+.day span{display:block;width:8px;height:8px;border-radius:4px;margin:4px auto 0;background:#2a2723}
+.chart{position:relative;display:flex;align-items:flex-end;height:220px;gap:2px}
+.bar{flex:1;height:100%;min-height:0;display:flex;align-items:flex-end;padding:0}
+.bar span{width:100%;background:#8a6332;border-radius:2px}.bar.sel{background:var(--s)}.bar.sel span{background:var(--a)}
+.avg{position:absolute;left:0;right:0;border-top:1px dashed var(--t);opacity:.5;pointer-events:none}
+dialog{background:var(--s);color:var(--t);border:0;border-radius:20px;padding:24px;width:min(92vw,420px);margin:auto}
+dialog::backdrop{background:#000c}
+input[type=text],input[type=date]{width:100%;background:#000;border-radius:12px;padding:0 14px}
+.chip{flex:1;border-radius:10px;background:#000;padding:0}.chip.on{background:var(--a);color:#000}
+.gap{margin-top:16px}
+</style>
+</head>
+<body>
+<header>
+<button class="tab" data-act="tab" data-v="habits">Nawyki</button>
+<button class="tab" data-act="tab" data-v="sleep">Sen</button>
+<button id="gear" data-act="settings" aria-label="Ustawienia">⚙</button>
+</header>
+<main id="view"></main>
+<dialog id="dlg"></dialog>
+<input type="file" id="file" accept=".json,application/json" hidden>
+<script src="store.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
