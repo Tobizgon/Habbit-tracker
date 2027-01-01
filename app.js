@@ -7,7 +7,7 @@ const fmt = (s, o) => parse(s).toLocaleDateString('pl-PL', o);
 const num = n => n.toLocaleString('pl-PL', { maximumFractionDigits: 2 });
 const DAYS = ['Pn','Wt','Śr','Cz','Pt','So','Nd'];
 const dow = s => (parse(s).getDay() + 6) % 7;
-let tab = 'habits', day = iso(new Date()), lastToday = day, lastTap = {};
+let tab = 'habits', day = iso(new Date()), lastToday = day, lastTap = {}, expanded = false;
 
 const isDone = (h, d) => (Store.data.done[d] || []).includes(h.id);
 const planned = (h, d) => h.days.includes(dow(d));
@@ -40,10 +40,10 @@ function habitsView() {
     return `<td><button class="box ${cls}" data-act="mark" data-v="${esc(h.id)}" data-d="${d}" ${d > today ? 'disabled' : ''} aria-label="${esc(h.name)}, ${d}: ${done ? 'zrobione' : 'niezrobione'}">${done ? '✓' : cls ? '✕' : ''}</button></td>`;
   };
   const head = habits.map(h => `<th><button class="name" data-act="edit" data-v="${esc(h.id)}"><span>${esc(h.name)}</span></button><div>🔥 ${streak(h)}</div></th>`).join('');
-  const rows = monthDays().map(d => `<tr class="${d === today ? 'today' : ''}"><th>${parse(d).getDate()}</th>${habits.map(h => cell(h, d)).join('')}</tr>`).join('');
+  const rows = (expanded ? monthDays() : [-1, 0, 1].map(n => add(today, n))).map(d => `<tr class="${d === today ? 'today' : ''}"><th>${parse(d).getDate()}</th>${habits.map(h => cell(h, d)).join('')}</tr>`).join('');
   return `<p class="m">Dzisiaj zrobione: ${due.filter(h => isDone(h, today)).length} z ${due.length}</p>
-${nav(fmt(day,{month:'long',year:'numeric'}), 'month')}
-${habits.length ? `<div class="scroll"><table><tr><th></th>${head}</tr>${rows}</table></div><p class="m">Dzisiaj: jedno kliknięcie. Wcześniejsze dni: dwa szybkie kliknięcia.</p>` : '<p class="m gap">Dodaj pierwszy nawyk, aby zobaczyć tabelę.</p>'}
+${expanded ? nav(fmt(day,{month:'long',year:'numeric'}), 'month') : ''}
+${habits.length ? `<div class="scroll"><table><tr><th></th>${head}</tr>${rows}</table></div><button class="soft" data-act="expand" aria-expanded="${expanded}">${expanded ? 'Zwiń ▴' : 'Pokaż cały miesiąc ▾'}</button><p class="m">Dzisiaj: jedno kliknięcie. Wcześniejsze dni: dwa szybkie kliknięcia.</p>` : '<p class="m gap">Dodaj pierwszy nawyk, aby zobaczyć tabelę.</p>'}
 <button class="primary" data-act="edit">Dodaj nawyk</button>`;
 }
 
@@ -90,6 +90,7 @@ const actions = {
     else { const d = parse(day); d.setDate(1); d.setMonth(d.getMonth() + +v); day = iso(d); }
     if (day > iso(new Date())) day = iso(new Date());
   },
+  expand: () => { expanded = !expanded; day = iso(new Date()); },
   mark: (id, el) => {
     const d = el.dataset.d, key = id + d, now = Date.now();
     if (d < iso(new Date()) && (lastTap.key !== key || now - lastTap.at > 600)) { lastTap = { key, at: now }; return; }
