@@ -7,7 +7,7 @@ const fmt = (s, o) => parse(s).toLocaleDateString('pl-PL', o);
 const num = n => n.toLocaleString('pl-PL', { maximumFractionDigits: 2 });
 const DAYS = ['Pn','Wt','Śr','Cz','Pt','So','Nd'];
 const dow = s => (parse(s).getDay() + 6) % 7;
-let tab = 'habits', day = iso(new Date()), lastToday = day, range = 'week';
+let tab = 'habits', day = iso(new Date()), lastToday = day, lastTap = {};
 
 const isDone = (h, d) => (Store.data.done[d] || []).includes(h.id);
 const planned = (h, d) => h.days.includes(dow(d));
@@ -32,26 +32,19 @@ const monthDays = () => {
 };
 
 function habitsView() {
-  const today = iso(new Date()), list = shown(day), count = list.filter(h => isDone(h, day)).length;
-  const rows = list.map(h => `<div class="row"><button class="habit ${isDone(h,day)?'on':''}" data-act="toggle" data-v="${esc(h.id)}" aria-pressed="${isDone(h,day)}"><i></i><span><b>${esc(h.name)}</b><span class="m">Seria: ${streak(h)}</span></span></button><button class="m soft" data-act="edit" data-v="${esc(h.id)}" aria-label="Edytuj">•••</button></div>`).join('');
-  const others = Store.data.habits.filter(h => !list.includes(h)).map(h => `<button class="soft gap m" data-act="edit" data-v="${esc(h.id)}">${esc(h.name)}</button>`).join(' ');
-  const cells = range === 'week' ? DAYS.map((_, i) => add(day, i - dow(day))) : monthDays();
-  const pad = range === 'month' ? '<span></span>'.repeat(dow(cells[0])) : '';
-  const grid = cells.map(d => {
-    const l = shown(d), r = l.length ? l.filter(h => isDone(h,d)).length / l.length : 0;
-    return `<button class="day ${d===day?'sel':''}" data-act="day" data-v="${d}" ${d>today?'disabled':''}>${parse(d).getDate()}<span style="${r?`background:var(--a);opacity:${.3+.7*r}`:''}"></span></button>`;
-  }).join('');
-  return `<div class="cols"><section>
-<p class="m">${day===today?'Dzisiaj, ':''}${fmt(day,{weekday:'long',day:'numeric',month:'long'})}</p>
-<h1>${count} z ${list.length}</h1>
-${rows || '<p class="m gap">Brak nawyków na ten dzień.</p>'}
-<button class="primary" data-act="edit">Dodaj nawyk</button>
-${others ? `<p class="m gap">Niezaplanowane na ten dzień</p>${others}` : ''}
-</section><section>
-${nav(range==='week' ? `${fmt(cells[0],{day:'numeric',month:'short'})} – ${fmt(cells[6],{day:'numeric',month:'short'})}` : fmt(day,{month:'long',year:'numeric'}), range)}
-<div class="grid m gap">${DAYS.map(d=>`<span>${d}</span>`).join('')}${pad}${grid}</div>
-<button class="soft gap" data-act="range">${range==='week'?'Pokaż miesiąc':'Pokaż tydzień'}</button>
-</section></div>`;
+  const today = iso(new Date()), habits = Store.data.habits, due = shown(today);
+  const cell = (h, d) => {
+    const done = isDone(h, d);
+    if (!done && !planned(h, d)) return '<td></td>';
+    const cls = done ? 'ok' : d < today && d >= h.created ? 'no' : '';
+    return `<td><button class="box ${cls}" data-act="mark" data-v="${esc(h.id)}" data-d="${d}" ${d > today ? 'disabled' : ''} aria-label="${esc(h.name)}, ${d}: ${done ? 'zrobione' : 'niezrobione'}">${done ? '✓' : cls ? '✕' : ''}</button></td>`;
+  };
+  const head = habits.map(h => `<th><button class="name" data-act="edit" data-v="${esc(h.id)}"><span>${esc(h.name)}</span></button><div>🔥 ${streak(h)}</div></th>`).join('');
+  const rows = monthDays().map(d => `<tr class="${d === today ? 'today' : ''}"><th>${parse(d).getDate()}</th>${habits.map(h => cell(h, d)).join('')}</tr>`).join('');
+  return `<p class="m">Dzisiaj zrobione: ${due.filter(h => isDone(h, today)).length} z ${due.length}</p>
+${nav(fmt(day,{month:'long',year:'numeric'}), 'month')}
+${habits.length ? `<div class="scroll"><table><tr><th></th>${head}</tr>${rows}</table></div><p class="m">Dzisiaj: jedno kliknięcie. Wcześniejsze dni: dwa szybkie kliknięcia.</p>` : '<p class="m gap">Dodaj pierwszy nawyk, aby zobaczyć tabelę.</p>'}
+<button class="primary" data-act="edit">Dodaj nawyk</button>`;
 }
 
 function sleepView() {
@@ -75,7 +68,9 @@ ${cur ? '<button class="soft gap" data-act="delSleep">Usuń wpis</button>' : ''}
 
 function render() {
   document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.v === tab));
+  const x = $('.scroll')?.scrollLeft || 0;
   view.innerHTML = tab === 'habits' ? habitsView() : sleepView();
+  if ($('.scroll')) $('.scroll').scrollLeft = x;
 }
 function open(html) { dlg.innerHTML = html; dlg.showModal(); }
 
@@ -90,16 +85,18 @@ function habitForm(id) {
 const actions = {
   tab: v => { tab = v; },
   day: v => { day = v; },
-  range: () => { range = range === 'week' ? 'month' : 'week'; },
   move: (v, el) => {
     if (el.dataset.u === 'week') day = add(day, 7 * v);
     else { const d = parse(day); d.setDate(1); d.setMonth(d.getMonth() + +v); day = iso(d); }
     if (day > iso(new Date())) day = iso(new Date());
   },
-  toggle: id => {
-    const s = new Set(Store.data.done[day]);
+  mark: (id, el) => {
+    const d = el.dataset.d, key = id + d, now = Date.now();
+    if (d < iso(new Date()) && (lastTap.key !== key || now - lastTap.at > 600)) { lastTap = { key, at: now }; return; }
+    lastTap = {};
+    const s = new Set(Store.data.done[d]);
     s.has(id) ? s.delete(id) : s.add(id);
-    Store.data.done[day] = [...s]; Store.save();
+    Store.data.done[d] = [...s]; Store.save();
   },
   edit: id => habitForm(id),
   chip: (_, el) => el.classList.toggle('on'),
